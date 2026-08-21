@@ -106,7 +106,7 @@ tr {
     border-radius: 1rem;
     padding: 1rem;
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 3rem 1fr 1fr;
 }
 
 .score {
