@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palm Cup Leaderboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <main>
+        <div class="wrapper">
+            <img class="logo" src="arminigolf-logo13-normal.png"></img>
+
+            <h1 id="leaderboard-header">Leaderboard</h1>
+            <h2 id="cup-name">[Cup Display Name]</h2>
+
+            <div class="table-wrapper">
+                <table id="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th class="rank">Position</th>
+                            <th class="player">Player</th>
+                            <th class="score">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body">
+                        <tr>
+                            <td colspan="3" class="loading">Loading scores...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+            <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+            <script>
+                const firebaseConfig = {
+                    apiKey: "AIzaSyBd2ta61vff2RtC1zn1f8LRU29Gcb-Odug",
+                    authDomain: "ar-minigolf---prod.firebasestorage.app",
+                    databaseURL: "https://ar-minigolf---prod-default-rtdb.europe-west1.firebasedatabase.app",
+                    projectId: "ar-minigolf---prod",
+                    storageBucket: "ar-minigolf---prod.firebasestorage.app",
+                    messagingSenderId: "460355066210",
+                    appId: "1:460355066210:web:e1c3b10a36f421d3c5343b",
+                    measurementId: "G-G4NTMKJMZW"
+                };
+
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                const db = firebase.firestore();
+                
+                function getCupIdFromPath() {
+                    console.log("Getting Cup ID from param");
+
+                    const params = new URLSearchParams(window.location.search);
+                    const cupId = params.get('cupId');
+
+                    return cupId;
+                }
+
+                async function displayCupName(cupId) {
+                    console.log("Getting Display Name for: "+cupId);
+
+                    const cupNameElement = document.getElementById('cup-name');
+
+                    const predefinedCups = {
+                        "1-welcome-to-ar-minigolf": "1. Welcome To AR Minigolf",
+                        "2-palm-cup-s": "2. Palm Cup S",
+                        "3-palm-cup-l": "3. Palm Cup L",
+                        "4-pirate-cup-1": "4. Pirate Cup 1"
+                    };
+
+                    
+                    if (predefinedCups[cupId]) {
+                        cupNameElement.textContent = predefinedCups[cupId];
+                        return;
+                    }
+                    
+                    const collectionName = "external_cups"; 
+                    const geoCupId = cupId.slice(4);
+                    
+                    try {
+                        const doc = await db.collection(collectionName).doc(geoCupId).get();
+
+                        if (doc.exists) {
+                            const cupData = doc.data();
+                            // Fallback to "Unnamed Cup" if the document exists but lacks the displayName field
+                            cupNameElement.textContent = cupData.displayName || "Unnamed Cup"; 
+                        } else {
+                            cupNameElement.textContent = "Cup Not Found";
+                        }
+                    } catch (error) {
+                        console.error("Error fetching cup name:", error);
+                        cupNameElement.textContent = "Error loading cup";
+                    }
+
+                }
+
+                async function fetchLeaderboard() {
+                    const tbody = document.getElementById("leaderboard-body");
+
+                    const targetCupId = getCupIdFromPath();
+                    const collectionName = "leaderboards";
+
+                    db.collection(collectionName)
+                        .where("cup_id", "==", targetCupId)
+                        .orderBy("total_score", "asc")
+                        .onSnapshot((querySnapshot) => {
+
+                            console.log(`Success: Found ${querySnapshot.size} documents.`);
+                            tbody.innerHTML = "";
+
+                            if (querySnapshot.empty) {
+                                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">No scores found for this cup.</td></tr>`;
+                                return;
+                            }
+
+                            
+
+                            let displayRank = 1;
+                            let actualIndex = 1;
+                            let previousScore = null;
+
+                            querySnapshot.forEach((doc) => {
+                                const data = doc.data();
+
+                                if (previousScore !== null && data.total_score > previousScore) {
+                                    displayRank = actualIndex;
+                                }
+
+                                const tr = document.createElement("tr");
+                                tr.innerHTML = `
+                            <td class="rank">${displayRank}</td>
+                            <td class="player">${data.user_name || "Unknown Player"}</td>
+                            <td class="score">${data.total_score}</td>
+                        `;
+                                tbody.appendChild(tr);
+
+                                previousScore = data.total_score;
+                                actualIndex++;
+                            });
+
+                        }, (error) => {
+                            console.error("Firestore Listener Error: ", error);
+                            tbody.innerHTML = `<tr><td colspan="3" style="color:red; text-align:center;">Error loading data. Check Console.</td></tr>`;
+                        });
+
+                    displayCupName(targetCupId);
+                }
+
+                fetchLeaderboard();
+            </script>
+        </div>
+    </main>
+</body>
+
+</html>
