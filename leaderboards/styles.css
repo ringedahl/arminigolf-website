@@ -9,8 +9,10 @@ body {
 }
 
 .logo {
-    margin-left: 15%;
-    margin-right: 15%;
+    max-width: 70%; /* Prevents the image from overflowing */
+    height: auto;    /* Maintains aspect ratio */
+    margin: 0 auto;  /* Centers it without forcing percentage widths */
+    display: block;
 }
 
 main {
@@ -70,9 +72,10 @@ thead {
 
 th,
 td {
-    padding: 12px 15px;
     text-align: left;
     font-size: 1.2rem;
+    min-width: 0;
+    word-break: break-word;
 }
 
 th {
@@ -106,7 +109,7 @@ tr {
     border-radius: 1rem;
     padding: 1rem;
     display: grid;
-    grid-template-columns: 3rem 1fr 1fr;
+    grid-template-columns: 2rem 1fr 3rem;
 }
 
 .score {
