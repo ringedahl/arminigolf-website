@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Palm Cup Leaderboard</title>
+    <title>AR Minigolf Leaderboard</title>
     <link rel="stylesheet" href="leaderboards/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,6 +82,7 @@
                     
                     if (predefinedCups[cupId]) {
                         cupNameElement.textContent = predefinedCups[cupId];
+                        document.title = predefinedCups[cupId] + " Leaderboard";
                         return;
                     }
                     
@@ -95,6 +96,9 @@
                             const cupData = doc.data();
                             // Fallback to "Unnamed Cup" if the document exists but lacks the displayName field
                             cupNameElement.textContent = cupData.displayName || "Unnamed Cup"; 
+                            if (cupData.displayName) {
+                                document.title = cupData.displayName + " Leaderboard";
+                            }
                         } else {
                             cupNameElement.textContent = "Cup Not Found";
                         }
